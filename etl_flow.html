@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ETL Flow Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/drawflow/dist/drawflow.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/drawflow/dist/drawflow.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #f7f8fa, #e9ecf2);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+      color: #007aff;
+    }
+
+    header button {
+      background: #007aff;
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    header button:hover {
+      background: #005fdb;
+    }
+
+    .app-container {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #ffffffcc;
+      backdrop-filter: blur(20px);
+      box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      z-index: 2;
+    }
+
+    .sidebar h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 5px;
+    }
+
+    .node-btn {
+      background: #f2f2f7;
+      border: 1px solid #d1d1d6;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 500;
+      color: #333;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .node-btn:hover {
+      background: #007aff;
+      color: white;
+    }
+
+    #drawflow {
+      flex: 1;
+      background: #f9f9fb;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .drawflow .drawflow-node {
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      border: 2px solid #e0e0e0;
+      font-size: 13px;
+      padding: 8px;
+      text-align: center;
+      transition: 0.2s;
+    }
+
+    .drawflow .drawflow-node:hover {
+      transform: scale(1.02);
+    }
+
+    .node-source { border-color: #34c759; }
+    .node-transform { border-color: #ff9500; }
+    .node-destination { border-color: #007aff; }
+
+    .drawflow .inputs, .drawflow .outputs {
+      background: #007aff;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .drawflow .connection .main-path {
+      stroke: #007aff;
+      stroke-width: 2.5px;
+    }
+
+    footer {
+      background: #fff;
+      font-size: 12px;
+      color: #888;
+      text-align: center;
+      padding: 6px;
+      border-top: 1px solid #e0e0e0;
+    }
+
+    /* Popup editor */
+    #popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      z-index: 10;
+      width: 320px;
+    }
+
+    #popup h3 {
+      margin: 0 0 12px 0;
+      color: #007aff;
+    }
+
+    #popup input, #popup textarea {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-family: inherit;
+    }
+
+    #popup button {
+      width: 100%;
+      background: #007aff;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    #overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4);
+      z-index: 9;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🧩 ETL Flow Studio</h1>
+    <div>
+      <button onclick="exportJSON()">Export</button>
+      <button onclick="importJSON()">Import</button>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <div class="sidebar">
+      <h3>Add Node</h3>
+      <div class="node-btn" onclick="addNode('Source')">📥 Source</div>
+      <div class="node-btn" onclick="addNode('Transformation')">⚙️ Transformation</div>
+      <div class="node-btn" onclick="addNode('Destination')">📤 Destination</div>
+    </div>
+
+    <div id="drawflow"></div>
+  </div>
+
+  <footer>© Data Architecture Team | ETL Flow Studio</footer>
+
+  <div id="overlay"></div>
+  <div id="popup">
+    <h3>Edit Node</h3>
+    <input type="text" id="nodeName" placeholder="Node name" />
+    <textarea id="nodeDetails" rows="3" placeholder="Details or notes"></textarea>
+    <button onclick="saveNode()">Save</button>
+  </div>
+
+  <script>
+    const editor = new Drawflow(document.getElementById('drawflow'));
+    editor.reroute = true;
+    editor.start();
+    let currentNodeId = null;
+
+    const templates = {
+      "Source": '<div><strong>📥 Source</strong><p>Data Input</p></div>',
+      "Transformation": '<div><strong>⚙️ Transform</strong><p>Processing Logic</p></div>',
+      "Destination": '<div><strong>📤 Destination</strong><p>Output or Report</p></div>'
+    };
+
+    function addNode(type) {
+      const html = templates[type];
+      const x = 150 + Math.random() * 300;
+      const y = 100 + Math.random() * 300;
+      const inputs = type === "Source" ? 0 : 1;
+      const outputs = type === "Destination" ? 0 : 1;
+      const node = editor.addNode(type, inputs, outputs, x, y, type, { name: '', details: '' }, html);
+      const el = editor.getNodeFromId(node).html;
+      el.classList.add(`node-${type.toLowerCase()}`);
+    }
+
+    editor.on('nodeSelected', function(id) {
+      currentNodeId = id;
+      openEditor(id);
+    });
+
+    function openEditor(id) {
+      const node = editor.getNodeFromId(id);
+      document.getElementById('nodeName').value = node.data.name || '';
+      document.getElementById('nodeDetails').value = node.data.details || '';
+      document.getElementById('overlay').style.display = 'block';
+      document.getElementById('popup').style.display = 'block';
+    }
+
+    function saveNode() {
+      const name = document.getElementById('nodeName').value;
+      const details = document.getElementById('nodeDetails').value;
+      if (currentNodeId) {
+        const node = editor.getNodeFromId(currentNodeId);
+        node.data = { name, details };
+      }
+      closePopup();
+    }
+
+    function closePopup() {
+      document.getElementById('overlay').style.display = 'none';
+      document.getElementById('popup').style.display = 'none';
+      currentNodeId = null;
+    }
+
+    document.getElementById('overlay').onclick = closePopup;
+
+    function exportJSON() {
+      const data = editor.export();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = "etl_flow.json";
+      link.click();
+    }
+
+    function importJSON() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json';
+      input.onchange = e => {
+        const reader = new FileReader();
+        reader.onload = event => {
+          editor.clear();
+          editor.import(JSON.parse(event.target.result));
+        };
+        reader.readAsText(e.target.files[0]);
+      };
+      input.click();
+    }
+  </script>
+</body>
+</html>
